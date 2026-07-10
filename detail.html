@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detail Resep - Resep Keluarga</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="header">
+    <a href="index.html" class="logo"> RESEP FIGIHA</a>
+    <a href="add.html" class="btn-add">+ Tambah Resep</a>
+  </header>
+
+  <main class="container">
+    <a href="index.html" class="back-link">&larr; Kembali</a>
+    <div id="content" class="recipe-detail">
+      <p class="loading-text">Memuat resep...</p>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function getRecipeId() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('id');
+    }
+
+    async function loadRecipe() {
+      const content = document.getElementById('content');
+      const id = getRecipeId();
+
+      if (!id) {
+        content.innerHTML = `<p class="error-text">ID resep tidak ditemukan.</p>`;
+        return;
+      }
+
+      const { data: recipe, error } = await supabaseClient
+        .from('recipes')
+        .select('*')
+        .eq('id', id)
+        .single();
+
+      if (error || !recipe) {
+        content.innerHTML = `<p class="error-text">Resep tidak ditemukan.</p>`;
+        return;
+      }
+
+      const ingredientsList = recipe.ingredients.split('\n').filter(Boolean);
+      const stepsList = recipe.steps.split('\n').filter(Boolean);
+
+      content.innerHTML = `
+        ${recipe.image_url ? `<img src="${recipe.image_url}" alt="${escapeHtml(recipe.title)}" />` : ''}
+        <h1>${escapeHtml(recipe.title)}</h1>
+        <div class="meta-row">
+          <span>${escapeHtml(recipe.category || 'Umum')}</span>
+          ${recipe.servings ? `<span>• ${escapeHtml(recipe.servings)}</span>` : ''}
+        </div>
+
+        <div class="section-title">Bahan-bahan</div>
+        <ul>
+          ${ingredientsList.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
+        </ul>
+
+        <div class="section-title">Langkah Memasak</div>
+        <ol>
+          ${stepsList.map(item => `<li>${escapeHtml(item.replace(/^\d+\.\s*/, ''))}</li>`).join('')}
+        </ol>
+
+        ${recipe.notes ? `
+          <div class="section-title">Catatan</div>
+          <p>${escapeHtml(recipe.notes)}</p>
+        ` : ''}
+
+        <div class="action-row">
+          <a href="edit.html?id=${recipe.id}"><button type="button" class="secondary">Edit</button></a>
+          <button type="button" class="danger" id="deleteBtn">Hapus</button>
+        </div>
+      `;
+
+      document.getElementById('deleteBtn').addEventListener('click', async () => {
+        const confirmed = confirm('Yakin ingin menghapus resep ini?');
+        if (!confirmed) return;
+
+        const { error } = await supabaseClient.from('recipes').delete().eq('id', id);
+
+        if (error) {
+          alert('Gagal menghapus: ' + error.message);
+          return;
+        }
+
+        window.location.href = 'index.html';
+      });
+    }
+
+    loadRecipe();
+  </script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edit Resep - Resep Keluarga</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="header">
+    <a href="index.html" class="logo"> RESEP FIGIHA</a>
+    <a href="add.html" class="btn-add">+ Tambah Resep</a>
+  </header>
+
+  <main class="container">
+    <a href="#" id="backLink" class="back-link">&larr; Kembali</a>
+    <h1>Edit Resep</h1>
+    <div id="formWrapper">
+      <p class="loading-text">Memuat data resep...</p>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    function getRecipeId() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('id');
+    }
+
+    const id = getRecipeId();
+    document.getElementById('backLink').href = id ? `detail.html?id=${id}` : 'index.html';
+
+    async function loadForm() {
+      const wrapper = document.getElementById('formWrapper');
+
+      if (!id) {
+        wrapper.innerHTML = `<p class="error-text">ID resep tidak ditemukan.</p>`;
+        return;
+      }
+
+      const { data: recipe, error } = await supabaseClient
+        .from('recipes')
+        .select('*')
+        .eq('id', id)
+        .single();
+
+      if (error || !recipe) {
+        wrapper.innerHTML = `<p class="error-text">Resep tidak ditemukan.</p>`;
+        return;
+      }
+
+      wrapper.innerHTML = `
+        <form id="editForm">
+          <div>
+            <label>Judul Resep *</label>
+            <input name="title" value="${recipe.title.replace(/"/g, '&quot;')}" required />
+          </div>
+          <div>
+            <label>Kategori</label>
+            <input name="category" value="${(recipe.category || '').replace(/"/g, '&quot;')}" />
+          </div>
+          <div>
+            <label>Porsi</label>
+            <input name="servings" value="${(recipe.servings || '').replace(/"/g, '&quot;')}" />
+          </div>
+          <div>
+            <label>Foto Resep (opsional)</label>
+            <input type="file" id="imageFile" accept="image/*" />
+            <img id="imagePreview" class="image-preview" src="${(recipe.image_url || '').replace(/"/g, '&quot;')}" style="${recipe.image_url ? '' : 'display:none;'}" alt="Preview" />
+          </div>
+
+          <div>
+            <label>Bahan-bahan *</label>
+            <textarea name="ingredients" required>${recipe.ingredients}</textarea>
+          </div>
+          <div>
+            <label>Langkah Memasak *</label>
+            <textarea name="steps" required>${recipe.steps}</textarea>
+          </div>
+          <div>
+            <label>Catatan</label>
+            <textarea name="notes">${recipe.notes || ''}</textarea>
+          </div>
+          <p id="errorMsg" class="error-text" style="display:none;"></p>
+          <button type="submit" id="submitBtn">Simpan Perubahan</button>
+        </form>
+      `;
+
+      const form = document.getElementById('editForm');
+      const errorMsg = document.getElementById('errorMsg');
+      const submitBtn = document.getElementById('submitBtn');
+      const imageFile = document.getElementById('imageFile');
+      const imagePreview = document.getElementById('imagePreview');
+      const imageUrlInput = document.getElementById('imageUrl');
+
+    
+      imageFile.addEventListener('change', () => {
+        const file = imageFile.files[0];
+        if (!file) return;
+        imageUrlInput.value = '';
+        imagePreview.src = URL.createObjectURL(file);
+        imagePreview.style.display = 'block';
+      });
+
+      
+      async function uploadImageIfAny() {
+        const file = imageFile.files[0];
+        if (!file) return null;
+
+        const fileExt = file.name.split('.').pop();
+        const fileName = `${crypto.randomUUID()}.${fileExt}`;
+
+        const { error: uploadError } = await supabaseClient
+          .storage
+          .from('recipe-images')
+          .upload(fileName, file);
+
+        if (uploadError) {
+          throw new Error('Gagal mengunggah gambar: ' + uploadError.message);
+        }
+
+        const { data } = supabaseClient.storage.from('recipe-images').getPublicUrl(fileName);
+        return data.publicUrl;
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorMsg.style.display = 'none';
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Menyimpan...';
+
+        try {
+          const uploadedUrl = await uploadImageIfAny();
+
+          const formData = new FormData(form);
+          const payload = Object.fromEntries(formData.entries());
+          if (uploadedUrl) {
+            payload.image_url = uploadedUrl;
+          }
+
+          const { error } = await supabaseClient.from('recipes').update(payload).eq('id', id);
+          if (error) throw new Error(error.message);
+
+          window.location.href = `detail.html?id=${id}`;
+        } catch (err) {
+          errorMsg.textContent = err.message;
+          errorMsg.style.display = 'block';
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Simpan Perubahan';
+        }
+      });
+    }
+
+    loadForm();
+  </script>
+</body>
+</html>

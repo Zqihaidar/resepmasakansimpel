@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tambah Resep - Resep Keluarga</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="header">
+    <a href="index.html" class="logo"> RESEP FIGIHA</a>
+    <a href="add.html" class="btn-add">+ Tambah Resep</a>
+  </header>
+
+  <main class="container">
+    <a href="index.html" class="back-link">&larr; Kembali</a>
+    <h1>Tambah Resep Baru</h1>
+
+    <form id="recipeForm">
+      <div>
+        <label>Judul Resep *</label>
+        <input name="title" placeholder="Contoh: Rendang Daging" required />
+      </div>
+
+      <div>
+        <label>Kategori</label>
+        <input name="category" placeholder="Contoh: Lauk, Kue, Minuman" />
+      </div>
+
+      <div>
+        <label>Porsi</label>
+        <input name="servings" placeholder="Contoh: 4 porsi" />
+      </div>
+
+      <div>
+        <label>Foto Resep (opsional)</label>
+        <input type="file" id="imageFile" accept="image/*" />
+        <img id="imagePreview" class="image-preview" style="display:none;" alt="Preview" />
+      </div>
+
+      <div>
+        <label>Bahan-bahan *</label>
+        <textarea name="ingredients" placeholder="Tulis satu bahan per baris, contoh:&#10;500 gr daging sapi&#10;2 lembar daun salam" required></textarea>
+      </div>
+
+      <div>
+        <label>Langkah Memasak *</label>
+        <textarea name="steps" placeholder="Tulis satu langkah per baris, contoh:&#10;1. Panaskan minyak&#10;2. Tumis bumbu halus" required></textarea>
+      </div>
+
+      <div>
+        <label>Catatan (opsional)</label>
+        <textarea name="notes" placeholder="Tips tambahan..."></textarea>
+      </div>
+
+      <p id="errorMsg" class="error-text" style="display:none;"></p>
+
+      <button type="submit" id="submitBtn">Simpan Resep</button>
+    </form>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    const form = document.getElementById('recipeForm');
+    const errorMsg = document.getElementById('errorMsg');
+    const submitBtn = document.getElementById('submitBtn');
+    const imageFile = document.getElementById('imageFile');
+    const imagePreview = document.getElementById('imagePreview');
+    const imageUrlInput = document.getElementById('imageUrl');
+
+    
+    imageFile.addEventListener('change', () => {
+      const file = imageFile.files[0];
+      if (!file) {
+        imagePreview.style.display = 'none';
+        imagePreview.src = '';
+        return;
+      }
+      imageUrlInput.value = '';
+      imagePreview.src = URL.createObjectURL(file);
+      imagePreview.style.display = 'block';
+    });
+
+  
+    async function uploadImageIfAny() {
+      const file = imageFile.files[0];
+      if (!file) return null;
+
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${crypto.randomUUID()}.${fileExt}`;
+
+      const { error: uploadError } = await supabaseClient
+        .storage
+        .from('recipe-images')
+        .upload(fileName, file);
+
+      if (uploadError) {
+        throw new Error('Gagal mengunggah gambar: ' + uploadError.message);
+      }
+
+      const { data } = supabaseClient.storage.from('recipe-images').getPublicUrl(fileName);
+      return data.publicUrl;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorMsg.style.display = 'none';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Menyimpan...';
+
+      try {
+        const uploadedUrl = await uploadImageIfAny();
+
+        const formData = new FormData(form);
+        const payload = Object.fromEntries(formData.entries());
+        if (uploadedUrl) {
+          payload.image_url = uploadedUrl;
+        }
+
+        const { error } = await supabaseClient.from('recipes').insert([payload]);
+        if (error) throw new Error(error.message);
+
+        window.location.href = 'index.html';
+      } catch (err) {
+        errorMsg.textContent = err.message;
+        errorMsg.style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Simpan Resep';
+      }
+    });
+  </script>
+</body>
+</html>

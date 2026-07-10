@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resep Keluarga</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="header">
+    <a href="index.html" class="logo">RESEP FIGIHA</a>
+    <a href="add.html" class="btn-add">+ Tambah Resep</a>
+  </header>
+
+  <main class="container">
+    <div id="content">
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    async function loadRecipes() {
+      const content = document.getElementById('content');
+
+      const { data: recipes, error } = await supabaseClient
+        .from('recipes')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        content.innerHTML = `<p class="error-text">Gagal memuat resep: ${error.message}</p>`;
+        return;
+      }
+
+      if (!recipes || recipes.length === 0) {
+        content.innerHTML = `
+          <div class="empty-state">
+            <h2>Belum ada resep</h2>
+            <p>Yuk mulai tambahkan resep pertama keluarga kamu.</p>
+            <a href="add.html" class="btn-add" style="display:inline-block; margin-top:10px;">+ Tambah Resep</a>
+          </div>
+        `;
+        return;
+      }
+
+      content.innerHTML = `
+        <div class="recipe-grid">
+          ${recipes.map(recipe => `
+            <a href="detail.html?id=${recipe.id}" class="recipe-card">
+              <img src="${recipe.image_url || 'https://placehold.co/400x300?text=Resep'}" alt="${escapeHtml(recipe.title)}" />
+              <div class="recipe-card-body">
+                <h3>${escapeHtml(recipe.title)}</h3>
+                <span>${escapeHtml(recipe.category || 'Umum')} ${recipe.servings ? '• ' + escapeHtml(recipe.servings) : ''}</span>
+              </div>
+            </a>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    loadRecipes();
+  </script>
+</body>
+</html>
