@@ -61,11 +61,11 @@
             <input name="category" value="${(recipe.category || '').replace(/"/g, '&quot;')}" />
           </div>
           <div>
-            <label>Porsi</label>
+            <label>Porsi ( terserah di isi atau tidak )</label>
             <input name="servings" value="${(recipe.servings || '').replace(/"/g, '&quot;')}" />
           </div>
           <div>
-            <label>Foto Resep (opsional)</label>
+            <label>Foto Masakan</label>
             <input type="file" id="imageFile" accept="image/*" />
             <img id="imagePreview" class="image-preview" src="${(recipe.image_url || '').replace(/"/g, '&quot;')}" style="${recipe.image_url ? '' : 'display:none;'}" alt="Preview" />
           </div>
@@ -79,7 +79,7 @@
             <textarea name="steps" required>${recipe.steps}</textarea>
           </div>
           <div>
-            <label>Catatan</label>
+            <label>Catatan ( terserah di isi atau tidak )</label>
             <textarea name="notes">${recipe.notes || ''}</textarea>
           </div>
           <p id="errorMsg" class="error-text" style="display:none;"></p>
