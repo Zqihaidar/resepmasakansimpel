@@ -3,19 +3,44 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Resep Keluarga</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Resep Keluarga FIGIHA</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { brand: { 50: "#FFF3EA", 500: "#F97316", 600: "#EA580C", 700: "#C2410C" } },
+          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+          boxShadow: { card: "0 1px 2px rgba(15,23,42,0.06), 0 1px 3px rgba(15,23,42,0.08)" },
+        },
+      },
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.400.0/dist/umd/lucide.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body>
-  <header class="header">
-    <a href="index.html" class="logo">RESEP FIGIHA</a>
-    <a href="add.html" class="btn-add">+ Tambah Resep</a>
+<body class="min-h-screen bg-gray-50 font-sans text-gray-900">
+  <header class="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white px-5 py-3.5 shadow-card">
+    <a href="index.html" class="flex items-center gap-2">
+      <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500 text-white">
+        <i data-lucide="chef-hat" style="width:17px;height:17px"></i>
+      </span>
+      <span class="text-[15px] font-bold tracking-tight text-gray-900">Resep Figiha</span>
+    </a>
+    <a href="add.html" class="flex items-center gap-1.5 rounded-lg bg-gray-900 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-gray-800">
+      <i data-lucide="plus" style="width:16px;height:16px"></i>
+      Tambah Resep
+    </a>
   </header>
 
-  <main class="container">
-    <div id="content">
-    </div>
+  <main class="mx-auto max-w-5xl px-5 py-6">
+    <div id="content"></div>
   </main>
 
   <script src="config.js"></script>
@@ -29,34 +54,47 @@
         .order('created_at', { ascending: false });
 
       if (error) {
-        content.innerHTML = `<p class="error-text">Gagal memuat resep: ${error.message}</p>`;
+        content.innerHTML = `<p class="rounded-lg border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-600">Gagal memuat resep: ${escapeHtml(error.message)}</p>`;
         return;
       }
 
       if (!recipes || recipes.length === 0) {
         content.innerHTML = `
-          <div class="empty-state">
-            <h2>Belum ada resep</h2>
-            <p>Yuk mulai tambahkan resep pertama keluarga kamu.</p>
-            <a href="add.html" class="btn-add" style="display:inline-block; margin-top:10px;">+ Tambah Resep</a>
+          <div class="rounded-xl border border-gray-100 bg-white px-6 py-16 text-center shadow-card">
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+              <i data-lucide="utensils" style="width:22px;height:22px"></i>
+            </div>
+            <h2 class="mt-3 text-base font-semibold text-gray-800">Belum ada resep</h2>
+            <p class="mt-1 text-sm text-gray-400">Yuk mulai tambahkan resep pertama keluarga kamu.</p>
+            <a href="add.html" class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-gray-800">
+              <i data-lucide="plus" style="width:16px;height:16px"></i>
+              Tambah Resep
+            </a>
           </div>
         `;
+        refreshIcons();
         return;
       }
 
       content.innerHTML = `
-        <div class="recipe-grid">
+        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           ${recipes.map(recipe => `
-            <a href="detail.html?id=${recipe.id}" class="recipe-card">
-              <img src="${recipe.image_url || 'https://placehold.co/400x300?text=Resep'}" alt="${escapeHtml(recipe.title)}" />
-              <div class="recipe-card-body">
-                <h3>${escapeHtml(recipe.title)}</h3>
-                <span>${escapeHtml(recipe.category || 'Umum')} ${recipe.servings ? '• ' + escapeHtml(recipe.servings) : ''}</span>
+            <a href="detail.html?id=${recipe.id}" class="group overflow-hidden rounded-xl border border-gray-100 bg-white shadow-card transition hover:shadow-lg hover:-translate-y-0.5">
+              <div class="aspect-[4/3] w-full overflow-hidden bg-gray-100">
+                <img src="${recipe.image_url || 'https://placehold.co/400x300?text=Resep'}" alt="${escapeHtml(recipe.title)}" class="h-full w-full object-cover transition group-hover:scale-105" />
+              </div>
+              <div class="p-3">
+                <h3 class="truncate text-sm font-semibold text-gray-900">${escapeHtml(recipe.title)}</h3>
+                <div class="mt-1.5 flex items-center gap-1.5">
+                  <span class="rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700">${escapeHtml(recipe.category || 'Umum')}</span>
+                  ${recipe.servings ? `<span class="text-[11px] text-gray-400">${escapeHtml(recipe.servings)}</span>` : ''}
+                </div>
               </div>
             </a>
           `).join('')}
         </div>
       `;
+      refreshIcons();
     }
 
     function escapeHtml(str) {
@@ -65,6 +103,11 @@
       return div.innerHTML;
     }
 
+    function refreshIcons() {
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    refreshIcons();
     loadRecipes();
   </script>
 </body>
