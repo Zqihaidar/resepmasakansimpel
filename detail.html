@@ -4,24 +4,56 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Detail Resep - Resep Keluarga</title>
-  <link rel="stylesheet" href="style.css" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { brand: { 50: "#FFF3EA", 500: "#F97316", 600: "#EA580C", 700: "#C2410C" } },
+          fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+          boxShadow: { card: "0 1px 2px rgba(15,23,42,0.06), 0 1px 3px rgba(15,23,42,0.08)" },
+        },
+      },
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.400.0/dist/umd/lucide.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body>
-  <header class="header">
-    <a href="index.html" class="logo"> RESEP FIGIHA</a>
-    <a href="add.html" class="btn-add">+ Tambah Resep</a>
+<body class="min-h-screen bg-gray-50 font-sans text-gray-900">
+  <header class="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white px-5 py-3.5 shadow-card">
+    <a href="index.html" class="flex items-center gap-2">
+      <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500 text-white">
+        <i data-lucide="chef-hat" style="width:17px;height:17px"></i>
+      </span>
+      <span class="text-[15px] font-bold tracking-tight text-gray-900">Resep Figiha</span>
+    </a>
+    <a href="add.html" class="flex items-center gap-1.5 rounded-lg bg-gray-900 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-gray-800">
+      <i data-lucide="plus" style="width:16px;height:16px"></i>
+      Tambah Resep
+    </a>
   </header>
 
-  <main class="container">
-    <a href="index.html" class="back-link">&larr; Kembali</a>
-    <div id="content" class="recipe-detail">
-      <p class="loading-text">Memuat resep...</p>
+  <main class="mx-auto max-w-2xl px-5 py-6">
+    <a href="index.html" class="mb-4 inline-flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
+      <i data-lucide="arrow-left" style="width:15px;height:15px"></i>
+      Kembali
+    </a>
+    <div id="content" class="rounded-xl border border-gray-100 bg-white p-5 shadow-card">
+      <p class="py-14 text-center text-sm text-gray-400">Memuat resep...</p>
     </div>
   </main>
 
   <script src="config.js"></script>
   <script>
+    function refreshIcons() { if (window.lucide) window.lucide.createIcons(); }
+    refreshIcons();
+
     function escapeHtml(str) {
       const div = document.createElement('div');
       div.textContent = str;
@@ -38,7 +70,7 @@
       const id = getRecipeId();
 
       if (!id) {
-        content.innerHTML = `<p class="error-text">ID resep tidak ditemukan.</p>`;
+        content.innerHTML = `<p class="text-sm text-rose-600">ID resep tidak ditemukan.</p>`;
         return;
       }
 
@@ -49,7 +81,7 @@
         .single();
 
       if (error || !recipe) {
-        content.innerHTML = `<p class="error-text">Resep tidak ditemukan.</p>`;
+        content.innerHTML = `<p class="text-sm text-rose-600">Resep tidak ditemukan.</p>`;
         return;
       }
 
@@ -57,33 +89,40 @@
       const stepsList = recipe.steps.split('\n').filter(Boolean);
 
       content.innerHTML = `
-        ${recipe.image_url ? `<img src="${recipe.image_url}" alt="${escapeHtml(recipe.title)}" />` : ''}
-        <h1>${escapeHtml(recipe.title)}</h1>
-        <div class="meta-row">
-          <span>${escapeHtml(recipe.category || 'Umum')}</span>
-          ${recipe.servings ? `<span>• ${escapeHtml(recipe.servings)}</span>` : ''}
+        ${recipe.image_url ? `<img src="${recipe.image_url}" alt="${escapeHtml(recipe.title)}" class="mb-4 h-64 w-full rounded-lg border border-gray-100 object-cover" />` : ''}
+        <h1 class="text-xl font-bold text-gray-900">${escapeHtml(recipe.title)}</h1>
+        <div class="mt-2 flex flex-wrap items-center gap-1.5">
+          <span class="rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700">${escapeHtml(recipe.category || 'Umum')}</span>
+          ${recipe.servings ? `<span class="flex items-center gap-1 text-xs text-gray-400"><i data-lucide="users" style="width:12px;height:12px"></i>${escapeHtml(recipe.servings)}</span>` : ''}
         </div>
 
-        <div class="section-title">Bahan-bahan</div>
-        <ul>
+        <h2 class="mb-2 mt-5 inline-block border-b-2 border-brand-500 pb-1 text-base font-bold text-gray-900">Bahan-bahan</h2>
+        <ul class="list-disc space-y-1 pl-5 text-sm text-gray-700">
           ${ingredientsList.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
         </ul>
 
-        <div class="section-title">Langkah Memasak</div>
-        <ol>
+        <h2 class="mb-2 mt-5 inline-block border-b-2 border-brand-500 pb-1 text-base font-bold text-gray-900">Langkah Memasak</h2>
+        <ol class="list-decimal space-y-1.5 pl-5 text-sm text-gray-700">
           ${stepsList.map(item => `<li>${escapeHtml(item.replace(/^\d+\.\s*/, ''))}</li>`).join('')}
         </ol>
 
         ${recipe.notes ? `
-          <div class="section-title">Catatan</div>
-          <p>${escapeHtml(recipe.notes)}</p>
+          <h2 class="mb-2 mt-5 inline-block border-b-2 border-brand-500 pb-1 text-base font-bold text-gray-900">Catatan</h2>
+          <p class="text-sm text-gray-700">${escapeHtml(recipe.notes)}</p>
         ` : ''}
 
-        <div class="action-row">
-          <a href="edit.html?id=${recipe.id}"><button type="button" class="secondary">Edit</button></a>
-          <button type="button" class="danger" id="deleteBtn">Hapus</button>
+        <div class="mt-6 flex gap-2 border-t border-gray-100 pt-5">
+          <a href="edit.html?id=${recipe.id}" class="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-white py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+            <i data-lucide="pencil" style="width:15px;height:15px"></i>
+            Edit
+          </a>
+          <button type="button" id="deleteBtn" class="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-rose-600 py-2.5 text-sm font-medium text-white hover:bg-rose-700">
+            <i data-lucide="trash-2" style="width:15px;height:15px"></i>
+            Hapus
+          </button>
         </div>
       `;
+      refreshIcons();
 
       document.getElementById('deleteBtn').addEventListener('click', async () => {
         const confirmed = confirm('Yakin ingin menghapus resep ini?');
